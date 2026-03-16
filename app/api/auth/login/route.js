@@ -1,5 +1,5 @@
 import { kv } from "@vercel/kv";
-import { simpleHash, generateToken } from "../../lib/auth";
+import { simpleHash, generateToken } from "../../../lib/auth";
 
 export async function POST(request) {
   const { username, password } = await request.json();
