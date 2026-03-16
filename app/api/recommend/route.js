@@ -1,10 +1,12 @@
+import { getCurrentUser } from "../../lib/auth";
+
 export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: "로그인이 필요해요" }, { status: 401 });
+
   const { ingredients } = await request.json();
   const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    return Response.json({ error: "API key not configured" }, { status: 500 });
-  }
+  if (!apiKey) return Response.json({ error: "API key not configured" }, { status: 500 });
 
   const ingredientList = ingredients
     .map((i) => `${i.name} (${i.qty}, 유통기한까지 ${i.dday}일)`)
@@ -38,17 +40,12 @@ export async function POST(request) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.8,
-            maxOutputTokens: 2048,
-          },
+          generationConfig: { temperature: 0.8, maxOutputTokens: 2048 },
         }),
       }
     );
-
     const data = await res.json();
-    const text =
-      data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
     const clean = text.replace(/```json|```/g, "").trim();
     const recipes = JSON.parse(clean);
     return Response.json({ recipes });
